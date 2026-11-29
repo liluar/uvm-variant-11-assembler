@@ -7,8 +7,13 @@ from assembler.core import Instruction, MIN_FIELD_VALUE
 
 DEFAULT_DATA_MEMORY_SIZE = 65_536
 STORE_STACK_VALUES = 2
+BYTE_RADIX = 256
+BSWAP_WORD_BYTES = 4
+BSWAP_WORD_RADIX = BYTE_RADIX**BSWAP_WORD_BYTES
 CSV_NEWLINE = ""
 CSV_ENCODING = "utf-8"
+LITTLE_ENDIAN = "little"
+BIG_ENDIAN = "big"
 
 
 class InterpreterError(ValueError):
@@ -70,19 +75,33 @@ class VirtualMachine:
         address = self.stack.pop()
         self._write_memory(address, value)
 
+    def _execute_bswap(self, instruction: Instruction) -> None:
+        """Reverse the byte order of an unsigned 32-bit stack value."""
+        value = self._pop_stack()
+        if not MIN_FIELD_VALUE <= value < BSWAP_WORD_RADIX:
+            raise InterpreterError(
+                "bswap ожидает беззнаковое 32-битное значение"
+            )
+        value_bytes = value.to_bytes(
+            BSWAP_WORD_BYTES, byteorder=LITTLE_ENDIAN
+        )
+        swapped_value = int.from_bytes(value_bytes, byteorder=BIG_ENDIAN)
+        self.stack.append(swapped_value)
+
     def run(self) -> list[int]:
         """Execute all instructions and return the resulting data memory."""
         handlers = {
             "load_const": self._execute_load_const,
             "load": self._execute_load,
             "store": self._execute_store,
+            "bswap": self._execute_bswap,
         }
         for instruction in self.instructions:
             handler = handlers.get(instruction.mnemonic)
             if handler is None:
                 raise InterpreterError(
                     f"команда {instruction.mnemonic} не поддерживается "
-                    "на этапе 3"
+                    "интерпретатором"
                 )
             handler(instruction)
         return self.memory

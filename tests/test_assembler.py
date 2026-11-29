@@ -9,7 +9,7 @@ from assembler.machine_code import (
     encode_instruction,
     encode_program,
 )
-from assembler.vm import InterpreterError, VirtualMachine
+from assembler.vm import VirtualMachine
 
 
 class AssembleSpecificationTests(unittest.TestCase):
@@ -59,11 +59,19 @@ class AssembleSpecificationTests(unittest.TestCase):
         memory = machine.run()
         self.assertEqual(memory[200:203], [11, 22, 33])
 
-    def test_stage_three_rejects_unimplemented_operation(self) -> None:
+    def test_bswap_reverses_four_bytes(self) -> None:
         program = assemble("bswap\n")
         machine = VirtualMachine(decode_program(encode_program(program)))
-        with self.assertRaises(InterpreterError):
-            machine.run()
+        machine.stack.append(0x01020304)
+        machine.run()
+        self.assertEqual(machine.stack, [0x04030201])
+
+    def test_bswap_example_saves_result_to_memory(self) -> None:
+        source_path = Path(__file__).parents[1] / "examples" / "bswap.asm"
+        program = assemble(source_path.read_text(encoding="utf-8"))
+        machine = VirtualMachine(decode_program(encode_program(program)))
+        memory = machine.run()
+        self.assertEqual(memory[200], 0x34120000)
 
 
 if __name__ == "__main__":
