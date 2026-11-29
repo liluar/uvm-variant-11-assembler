@@ -2,6 +2,11 @@
 
 from dataclasses import asdict, dataclass
 
+EXPECTED_OPERAND_COUNT = 1
+MIN_FIELD_VALUE = 0
+FIELD_BASE = 2
+FIRST_SOURCE_LINE = 1
+
 
 class AssemblyError(ValueError):
     """Raised when assembly source contains an invalid instruction."""
@@ -45,14 +50,14 @@ def _parse_instruction(line: str, line_number: int) -> Instruction:
     operands = parts[1:]
 
     if mnemonic in COMMANDS:
-        if len(operands) != 1:
+        if len(operands) != EXPECTED_OPERAND_COUNT:
             raise AssemblyError(
                 f"строка {line_number}: команда {mnemonic} "
                 "ожидает один аргумент"
             )
         opcode, width = COMMANDS[mnemonic]
         value = _parse_number(operands[0], line_number)
-        if not 0 <= value < 2**width:
+        if not MIN_FIELD_VALUE <= value < FIELD_BASE**width:
             raise AssemblyError(
                 f"строка {line_number}: аргумент должен быть "
                 f"в диапазоне 0..{2**width - 1}"
@@ -74,7 +79,9 @@ def _parse_instruction(line: str, line_number: int) -> Instruction:
 def assemble(source: str) -> list[Instruction]:
     """Translate assembly source into command fields."""
     program = []
-    for line_number, raw_line in enumerate(source.splitlines(), start=1):
+    for line_number, raw_line in enumerate(
+        source.splitlines(), start=FIRST_SOURCE_LINE
+    ):
         line = raw_line.partition("#")[0].strip()
         if line:
             program.append(_parse_instruction(line, line_number))
