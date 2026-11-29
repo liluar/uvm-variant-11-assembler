@@ -1,10 +1,9 @@
 """Command-line interface for the variant 11 assembler."""
 
 import argparse
-import json
 from pathlib import Path
 
-from assembler.core import AssemblyError, assemble, program_to_dict
+from assembler.core import AssemblyError, assemble
 
 
 def _format_fields(program: list) -> str:
@@ -29,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
         "source", type=Path, help="исходный файл ассемблера"
     )
     parser.add_argument(
-        "output", type=Path, help="файл промежуточного представления"
+        "output", type=Path, help="выходной двоичный файл"
     )
     parser.add_argument(
         "--test",
@@ -43,18 +42,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    """Read source, write IR and optionally show it."""
+    """Read source, assemble it in memory and optionally show its fields."""
     parser = build_parser()
     arguments = parser.parse_args()
     try:
         source = arguments.source.read_text(encoding="utf-8")
         program = assemble(source)
-        result = program_to_dict(program)
-        arguments.output.parent.mkdir(parents=True, exist_ok=True)
-        arguments.output.write_text(
-            json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
     except (OSError, AssemblyError) as error:
         parser.error(str(error))
 

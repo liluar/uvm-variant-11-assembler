@@ -1,8 +1,8 @@
 __pycache__/
-*.py[cod]
+*.pyc
 .venv/
-.pytest_cache/
-build/
-dist/
-*.egg-info/
-*.json
+.idea/
+.vscode/
+.DS_Store
+work/
+*.bin
