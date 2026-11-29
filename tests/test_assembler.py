@@ -73,6 +73,68 @@ class AssembleSpecificationTests(unittest.TestCase):
         memory = machine.run()
         self.assertEqual(memory[200], 0x34120000)
 
+    def test_bswap_vector_is_updated_in_place(self) -> None:
+        source_path = (
+            Path(__file__).parents[1] / "examples" / "bswap_vector.asm"
+        )
+        source = source_path.read_text(encoding="utf-8")
+        program = assemble(source)
+        machine = VirtualMachine(decode_program(encode_program(program)))
+        memory = machine.run()
+        expected = [
+            0x01000000,
+            0x12000000,
+            0x34120000,
+            0xFF3F0000,
+            0xA5000000,
+            0x02010000,
+            0x08040000,
+            0x00100000,
+        ]
+        self.assertEqual(memory[100:108], expected)
+
+    def test_bswap_mixed_vector_is_updated_in_place(self) -> None:
+        source_path = (
+            Path(__file__).parents[1] / "examples" / "bswap_mixed.asm"
+        )
+        program = assemble(source_path.read_text(encoding="utf-8"))
+        machine = VirtualMachine(decode_program(encode_program(program)))
+        memory = machine.run()
+        self.assertEqual(
+            memory[200:208],
+            [
+                0x03000000,
+                0x25000000,
+                0x10010000,
+                0x01200000,
+                0x2A000000,
+                0x0C0B0000,
+                0xF0000000,
+                0x213E0000,
+            ],
+        )
+
+    def test_bswap_vector_three_is_updated_in_place(self) -> None:
+        source_path = (
+            Path(__file__).parents[1] / "examples" / "bswap_vector_3.asm"
+        )
+        program = assemble(source_path.read_text(encoding="utf-8"))
+        machine = VirtualMachine(decode_program(encode_program(program)))
+        memory = machine.run()
+        self.assertEqual(
+            memory[300:308],
+            [
+                0x57130000,
+                0x68240000,
+                0xCE0A0000,
+                0xFF000000,
+                0x00010000,
+                0x5C3A0000,
+                0x23010000,
+                0x102F0000,
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # Ассемблер УВМ — вариант 11
 
-Проект реализует **этапы 1–4** практической работы № 3: CLI-ассемблер
+Проект реализует **этапы 1–5** практической работы № 3: CLI-ассемблер
 разбирает исходный текст в промежуточное представление (ПП), формирует
 двоичный файл, а интерпретатор выполняет команды работы с памятью и `bswap`.
 
@@ -87,6 +87,25 @@ CSV-файл будет содержать заголовок `address,value` и
 
 В дампе по адресу `200` будет значение `873594880` (`0x34120000`).
 
+## Этап 5: вектор `bswap`
+
+Все три программы выполняют `bswap` над векторами из 8 элементов и сохраняют
+результаты в исходные ячейки. `bswap_vector.asm` использует адреса `100..107`,
+`bswap_mixed.asm` — `200..207`, а `bswap_vector_3.asm` — `300..307`; значения
+векторов различаются. Реальные CSV-дампы после исполнения находятся в
+`examples/results/`.
+
+```sh
+./run.sh examples/bswap_vector.asm work/bswap_vector.bin
+./run_interpreter.sh work/bswap_vector.bin work/bswap_vector.csv 100 107
+
+./run.sh examples/bswap_mixed.asm work/bswap_mixed.bin
+./run_interpreter.sh work/bswap_mixed.bin work/bswap_mixed.csv 200 207
+
+./run.sh examples/bswap_vector_3.asm work/bswap_vector_3.bin
+./run_interpreter.sh work/bswap_vector_3.bin work/bswap_vector_3.csv 300 307
+```
+
 ## Тесты
 
 ```sh
@@ -94,7 +113,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
 Тесты проверяют промежуточные поля, машинные байты, декодирование,
-отклонение неверного операнда, копирование массива и выполнение `bswap`.
+отклонение неверного операнда, копирование массива, одиночный `bswap`,
+вектор длины 8 и три разных примера `bswap` с результатом в исходных
+векторах.
 
 ## Функции и настройки
 
