@@ -3,17 +3,17 @@
 import argparse
 from pathlib import Path
 
-from assembler.core import AssemblyError, assemble
+from assembler.core import AssemblyError, Instruction, assemble
+from assembler.machine_code import encode_instruction, encode_program
 
 
-def _format_fields(program: list) -> str:
-    """Format intermediate command fields for the specification demo."""
+def _format_machine_code(program: list[Instruction]) -> str:
+    """Format each instruction as bytes for specification test mode."""
     rows = []
     for instruction in program:
-        values = ", ".join(
-            f"{name}={value}" for name, value in instruction.fields.items()
-        )
-        rows.append(f"{instruction.mnemonic}: {values}")
+        byte_values = encode_instruction(instruction)
+        formatted = ", ".join(f"0x{value:02X}" for value in byte_values)
+        rows.append(f"{instruction.mnemonic}: {formatted}")
     return "\n".join(rows)
 
 
@@ -21,7 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line argument parser."""
     description = (
         "Ассемблер УВМ, вариант 11 "
-        "(этап 1: промежуточное представление)."
+        "(этапы 1 и 2: ассемблер УВМ)."
     )
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--test",
         action="store_true",
         help=(
-            "показать поля команд в формате "
+            "показать байты команд в формате "
             "тестов спецификации"
         ),
     )
@@ -42,15 +42,19 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    """Read source, assemble it in memory and optionally show its fields."""
+    """Assemble source, write binary output and optionally show its bytes."""
     parser = build_parser()
     arguments = parser.parse_args()
     try:
         source = arguments.source.read_text(encoding="utf-8")
         program = assemble(source)
+        machine_code = encode_program(program)
+        arguments.output.parent.mkdir(parents=True, exist_ok=True)
+        arguments.output.write_bytes(machine_code)
     except (OSError, AssemblyError) as error:
         parser.error(str(error))
 
     if arguments.test:
-        print(_format_fields(program))
+        print(_format_machine_code(program))
+    print(f"Размер двоичного файла: {len(machine_code)} байт")
     return 0
